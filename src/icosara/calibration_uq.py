@@ -280,12 +280,13 @@ def run_global_sensitivity_uq(
         y_curr = _evaluate_integrated_potency_qos(_to_phys(u))
         eval_count += 1
         order = rng.permutation(d)
-        for dim in order:
+        for dim_val in order:
+            dim_i = int(dim_val)
             u_next = u.copy()
-            u_next[dim] += delta
+            u_next[dim_i] += delta
             y_next = _evaluate_integrated_potency_qos(_to_phys(u_next))
             eval_count += 1
-            ee_samples[int(dim)].append((y_next - y_curr) / delta)
+            ee_samples[dim_i].append((y_next - y_curr) / delta)
             u = u_next
             y_curr = y_next
 
@@ -306,9 +307,9 @@ def run_global_sensitivity_uq(
     var_y = max(float(np.var(y_all, ddof=1)), 1e-12)
 
     entries: List[SensitivityEntry] = []
-    for dim in range(d):
+    for factor_idx in range(d):
         ab_i = a_mat.copy()
-        ab_i[:, dim] = b_mat[:, dim]
+        ab_i[:, factor_idx] = b_mat[:, factor_idx]
         y_ab_i = np.array(
             [_evaluate_integrated_potency_qos(_to_phys(ab_i[r])) for r in range(n_sobol_base)],
             dtype=np.float64,
@@ -321,14 +322,14 @@ def run_global_sensitivity_uq(
         s1 = float(max(0.0, min(1.0, s1_raw)))
         st = float(max(s1, min(1.0, st_raw)))
 
-        ee_arr = np.array(ee_samples[dim], dtype=np.float64)
+        ee_arr = np.array(ee_samples[factor_idx], dtype=np.float64)
         mu_star = float(np.mean(np.abs(ee_arr)))
         sigma = float(np.std(ee_arr, ddof=1)) if ee_arr.size > 1 else 0.0
 
         entries.append(
             SensitivityEntry(
-                factor=UQ_FACTORS[dim][0],
-                bounds=UQ_FACTORS[dim][1],
+                factor=UQ_FACTORS[factor_idx][0],
+                bounds=UQ_FACTORS[factor_idx][1],
                 morris_mu_star=mu_star,
                 morris_sigma=sigma,
                 sobol_s1=s1,
